@@ -1,0 +1,1044 @@
+Global
+======
+
+header
+------
+Description: Used to define a global header that is placed at the top of all files
+that inherit the base template file (all SystemVerilog files). Given
+that headers are frequently multi-line strings, it is recommended
+to format this entry as a YAML "block scalar", using the pipe
+("|") symbol, as shown in the example below.
+Structure header: "<string>"
+Example uvmf :
+global:
+header: |
+// Header that will be used across all files
+// (c) My Company
+
+flat_output
+-----------
+Description: Can either take a value of "True" or "False", defaulting to
+"False". When "True", all generated source for a given
+bench/environment/interface will be placed in a single flat directory.
+When "False", most files will be placed in a subdirectory
+called "src" underneath the directory reserved for a given
+bench/environment/interface.
+Structure flat_output: ["True"|"False"]
+Example uvmf :
+global:
+flat_output: "True"
+
+vip_location
+------------
+Description: This variable can be used to control where generated interface
+source code is placed. The default value, if left unspecified,
+is "verification_ip". The directories defined by "interface_
+location" and "environment_location" will exist underneath
+this directory.
+Structure vip_location: "<string>"
+Example uvmf :
+global:
+vip_location: "my_vip"
+
+interface_location
+------------------
+Description: This variable can be used to control where generated interface
+source code is placed. The default value, if left unspecified, is
+"interface_packages". This directory's parent structure is defined
+by the "vip_location" variable.
+Structure interface_location: "<string>"
+Example uvmf :
+global:
+interface_location: "my_interface_source"
+
+environment_location
+--------------------
+Description: This variable can be used to control where generated environment
+source code is placed. The default value, if left unspecified, is
+"environment_packages". This directory's parent structure is
+defined by the "vip_location" variable.
+Structure environment_location: "<string>"
+Example uvmf :
+global:
+environment_location: "my_environment_source"
+
+bench_location
+--------------
+Description: This variable can be used to control where generated bench
+source code is placed. The default value, if left unspecified, is
+"project_benches".
+Structure bench_location: "<string>"
+Example uvmf :
+global:
+bench_location: "my_bench_source"
+
+elaborate_bfm_parameters
+------------------------
+Description: This variable controls automatic BFM parameter elaboration. If
+set to 'True', the script will attempt to automatically determine
+the values for any unspecified BFM parameter values based on
+how they are set on the HVL side of the testbench. If left unspecified
+or set to 'False', the user must explicitly specify parameter
+values for all BFMs in the 'interface_params' section of the bench
+YAML. In most situations, automatic elaboration is expected to
+work but in some corner cases the script may not be able to
+successfully determine the correct values, in which case this variable
+should be set to 'False' and explicit BFM parameterization
+should be used.
+Structure elaborate_bfm_parameters: "True|False"
+Example uvmf :
+global:
+elaborate_bfm_parameters: "True"
+
+
+
+
+
+
+Interfaces
+==========
+
+Properties
+----------
+Name                                      Type                        Description
+----------------------------------------  -------------------------   ------------------------------------------------------------
+existing_library_component    (Optional)  string                      Informs the generator that this interface has already been generated.  This YAML is for reference only and will not generate new code unless the 'overwrite' switch is used.
+clock                         (required)  string                      Name of primary clock. Additional clocks must be added manually
+reset                         (required)  string                      Name of primary reset.  Additional clocks must be added manually.  If interface has no reset use 'dummy' and remove associated code from interface
+reset_assertion_level                     True|False                  Assertion level for this protocol. If True the protocol will use an active high reset
+vip_lib_env_variable                      string                      Name of environment variable that will point to the location of the source for this environment package
+veloce_ready                              True|False                  Defaults to True.  When True, generated code is a Veloce ready/friendly interface
+mtlb_ready                                True|False                  Defaults to False. The generated interface will generate files allowing it to work with Matlab
+imports
+parameters
+hdl_typedefs
+hvl_typedefs
+ports
+transaction_vars
+transaction_constraints
+config_vars
+config_constraints                        List of constraint_schema   List defining the constraints to be applied against the constraint variables
+dpi_define                                dpi_define_schema           Structure defining DPI source associated with this interface
+
+
+
+
+import_schema
+-------------
+Description:   Defines a single package import
+Structure     { name: "<name>" }
+Example       imports :
+                - { name: "my_pkg"}
+                - { name: "my_other_pkg"}
+
+parameter_def_schema
+--------------------
+Description: Defines a single parameter. All arguments except value are
+required. If value is not specified the parameter will not
+have a default value defined
+Structure name: "<name>"
+type: "<type>"
+[ value: "<value>" ]
+Example parameters :
+- name: "ADDR_WIDTH"
+type: "int"
+value: "16"
+
+typedef_schema
+--------------
+Description: Defines a typedef. All arguments are required
+Structure name: "<name>"
+type: "<type>"
+Example hdl_typedefs :
+- name: "addr_t"
+type: "bit [15:0]"
+
+port_schema
+-----------
+Description: Defines a single port definition for use in an interface wire
+bundle. All arguments except for reset_value are required.
+The width value can be a scalar string or a list of strings. If
+a scalar string, that value will be used to derive the width
+of the port. If a list is provided, a multi-dimensional packed
+array will be defined using the list of widths as the width for
+each element of the array. Width values can be simple integers
+or parameter references. The dir value can be input,
+output, or inout. If reset_value is not specified then the
+default value of 0 is used.
+Structure name: "<name>"
+width: "<width>" | [ "<width_dim0>",...]
+dir: "<dir>"
+[ reset_value: "<value>" ]
+Example ports :
+- name: "rdata"
+width: "RDATA_WIDTH"
+dir: "input"
+reset_value: "32'b0123_4567"
+- name: "wdata"
+width:"32"
+dir: "output"
+- name: "addr_mda"
+width: ["15","3","ADDR_WIDTH"]
+dir: "output"
+
+transaction_schema
+------------------
+Description: Defines a single transaction to be placed within an interface's
+sequence item definition. All arguments are required
+unless surrounded with square brackets. Default for isrand
+is "False" and the default for iscompare is "True".
+If isrand is "True" the given transaction variable will be
+marked with the SystemVerilog "rand" keyword, allowing it
+to be modified when the transaction object's "randomize()"
+function is called.
+If iscompare is "True" the given transaction variable will
+be taken into consideration when two transactions are compared.
+"Meta" data such as latency, arrival time, etc. should
+usually mark this value as "False" whereas more concrete
+data variables should be compared.
+If unpacked_dimension is specified, this will prompt the
+variable to use the given value as the unpacked dimension
+string to the right of the variable name in the declaration.
+The comment field is optional and if specified, will be placed
+on the line above the variable declaration.
+Structure name: "<name>"
+type: "<type>"
+[ isrand: "True"|"False" ]
+[ iscompare: "True"|"False" ]
+[ unpacked_dimension: "<dim>" ]
+[ comment: "<text>" ]
+Example transaction_vars :
+- name: "data"
+type: "bit [15:0]"
+isrand: "True"
+iscompare: "True"
+unpacked_dimension: "[1000]"
+- name: "latency"
+type: "int"
+isrand: "True"
+iscompare: "False"
+comment: "Data field for all operations."
+
+config_var_schema
+-----------------
+Description: Defines a configuration variable to use in the given interface.
+All arguments are required unless denoted with square
+brackets. Default for "isrand" is "False".
+If "isrand" is "True" the given configuration variable will be
+marked with the SystemVerilog "rand" keyword, allowing it
+to be modified when the object's "randomize()" function is
+called.
+If "value" is provided, this will initialize the variable with
+the specified value at the beginning of simulation.
+The "comment" field is optional and if specified, will be
+placed on the line above the variable declaration.
+Structure name: "<name>"
+type: "<type>"
+[ isrand: "True"|"False" ]
+[ value: "<value>" ]
+[ comment: "<text>" ]
+Example config_vars :
+- name: "block_a_cfgVar"
+type: "bit [3:0]"
+isrand: "True"
+value: "4'b1010"
+comment: "Example configuration variable"
+
+constraint_schema
+-----------------
+Description: Defines a constraint to be applied to the transaction variables
+for the given interface. The 'name' and 'value' arguments
+are required. The 'comment' field is optional and
+if specified, will be placed on the line above the constraint
+declaration.
+Structure name: "<name>"
+value: "<value>"
+[ comment: "<text>" ]
+Example transaction_constraints :
+- name: "address_word_align_c"
+value: "{ address[1:0]==2'b00; }"
+comment: "All addresses word alligned."
+
+dpi_schema
+----------
+Description: Specifies that a set of DPI-C source should be created and
+compiled to be associated with this interface. User is expected
+to provide a shared object name, a list of desired
+C source files to be produced and a list of DPI import and
+export definitions. NOTE: DPI exports are currently unsupported.
+Structure name: "<shared_object_name>"
+files: [ <array_of_c_source_files> ]
+comp_args: "c_compile_arguments"
+link_args: "c_link_arguments"
+exports: [ <array_of_export_function_names> ]
+imports: [ <array_of_dpi_import_schema> ]
+Example dpi_define :
+name: "pktPkgCFunctions"
+files:
+- "myFirstIFFile.c"
+- "mySecondIFFile.c"
+comp_args: "-c -DPRINT32 -O2 -fPIC"
+link_args: "-shared"
+imports:
+- name: "hello_world_from_interface"
+return_type: "void"
+c_args: "(int var1, int var2)"
+sv_args:
+- name: "var1"
+type: "int"
+dir: "input"
+- name: "var2"
+type: "int"
+dir: "input"
+- name: "good_bye_world_from_interface"
+return_type: "void"
+c_args: "(int var3, int var4)"
+sv_args:
+- name: "var3"
+type: "int"
+dir: "input"
+- name: "var4"
+type: "int"
+dir: "input"
+
+dpi_import_schema
+-----------------
+Description: Defines a DPI import function
+Structure name: "<import_function_name>"
+return_type: "<return_type_of_function>"
+c_args: "<args_string_used_in_c_function>
+sv_args:
+name: "<name_of_sv_argument>"
+type: "<type_of_sv_argument>"
+dir: "input|output|inout"
+[ unpacked_dimension: "<dim>" ]
+Example See dpi_schema example
+
+
+
+
+
+
+Utility Component (predictor, coverage and scoreboard)
+======================================================
+
+Properties
+Name                                      Type                                Description
+----------------------------------------  ---------------------------------   ------------------------------------------------------------
+type                                      predictor | coverage | scoreboard
+Indicates what type of utility
+component definition
+this is
+analysis_exports List of analysis_
+schema
+Specifies the name and type
+of the various analysis export
+components to be instantiated
+within the component
+analysis_ports List of analysis_
+schema
+Specifies the name and type
+of the various analysis port
+components to be instantiated
+within the component
+qvip_analysis_exports List of analysis_
+schema
+Specifies the name and
+type of the various analysis
+export components
+to be instantiated within
+the component. Unlike
+analysis_exports,
+which will instantiate an
+analysis "imp" of the
+specified sequence item
+type, this will trigger the
+creation of an "imp" of type
+"mvc_sequence_item_base".
+Incoming items will then be
+dynamically cast into the
+specified type of item as
+part of that port's "write"
+function
+parameters List of parameter_
+def_schema
+List of parameter definitions
+for the given utility component
+
+analysis_schema
+---------------
+Description: Defines an analysis port/export to be instantiated within
+the given component. The type field indicates the type of
+sequence item that the port or export will be handling
+Structure name: "<name>"
+type: "<type>"
+Example analysis_ports: :
+- name: "mem_ap"
+type: "mem_item"
+- name: "pkt_ap"
+type: "pkt_item"
+
+parameter_def_schema
+--------------------
+Description: Defines a single parameter. All arguments except "value"
+are required. If "value" is not specified the parameter will
+not have a default value defined.
+Structure name: "<name>"
+type: "<type>"
+[ value: "<value>" ]
+Example parameters: :
+- name: "ADDR_WIDTH"
+type: "int"
+value: "16"
+
+
+
+
+
+
+Environment
+===========
+
+Properties
+Name                                      Type                                Description
+----------------------------------------  ---------------------------------   ------------------------------------------------------------
+ponent (Optional)
+string Informs the generator that
+this environment has already
+been generated. This YAML
+is for reference only and will
+not generate new code unless
+the 'overwrite' switch is used.
+agents List of component_
+schema
+Ordered list of underlying
+UVMF agents (interfaces) to
+instantiate within this environment.
+The YAML definition
+for agents must be provided
+as part of the script
+run. It is important to
+note that the built-in analysis_
+port on a UVMF agent is
+named monitored_ap.
+non_uvmf_components List of component_
+schema
+Ordered list of components
+not defined using the generator
+script.
+qvip_memory_agents List of component_
+schema
+Ordered list of agents associated
+with QVIP DDR memory
+models.
+parameters List of parameter_
+def_schema
+List of parameter definitions
+for creating type parameters
+for classes.
+hvl_pkg_parameters List of parameter_
+def_schema
+List of parameter definitions
+to be included in the interfaces_
+pkg package declaration
+imports List of import_
+schema
+Specify packages to import
+for this environment's package
+definition
+analysis_components List of component_
+schema
+Ordered list of underlying
+analysis components (i.e. predictors
+or coverage components)
+to instantiate within
+this environment. The YAML
+definition for each component
+must be provided as part of
+the run.
+scoreboards List of scoreboard_
+schema
+List of built-in UVMF
+scoreboard components to
+instantiate within this environment.
+It is important
+to note that the builtin
+analysis_exports on a
+UVMF scoreboard are named
+expected_analysis_export
+and
+actual_analysis_export.
+subenvs List of component_
+schema
+List of sub-environments to
+instantiate within this environment.
+YAML definitions
+for each sub-environment
+must be provided as part of
+the run.
+qvip_subenvs List of
+qvip_subenv_schema
+List of QVIP Configuratorgenerated
+sub-environments
+to instantiate within this environment.
+YAML definitions
+for these environments must
+be provided.
+analysis_ports List of
+tlm_port_schema
+List of UVM analysis port
+components and their connection
+information to be used in
+this environment.
+analysis_exports List of
+tlm_port_schema
+List of UVM analysis export
+components and their connection
+information to be used in
+this environment.
+tlm_connections List of tlm_schema Specify how all of the components
+within this environment
+should be connected.
+qvip_connections List of
+qvip_tlm_schema
+Specify how the QVIP components
+within this environment
+should be connected.
+config_vars List of config_
+var_schema
+Defines configuration variables
+to use in controlling this
+environment
+config_variable_values List of config_
+value_schema
+Defines values for underlying
+config variable default values
+config_constraints List of constraint_
+schema
+Defines constraints associated
+with the configuration variables
+for this environment
+imp_decls List of
+imp_decl_schema
+Defines the names of
+imp_decl macros to be
+defined for this environment
+register_model register_model_
+schema
+Specifies characteristics of the
+desired register model to instantiate
+and connect in this
+environment
+dpi_define dpi_define_schema Structure defining DPI source
+associated with this environment.
+See interface
+dpi_define_schema for more
+details. Structure here is
+identical.
+typedefs typedef_schema Specifies typedefs to be defined
+in this environment.
+mtlb_ready True|False Defaults to False. The generated
+bench will generate files
+allowing it to work with Matlab
+
+
+component_schema
+----------------
+Description: Defines a component instantiation. Optional arguments are
+shown in square brackets. The 'extdef' value specifies if this
+component is defined within the YAML (default) or externally,
+allowing an undefined component to be instantiated.
+Structure name: "<name>"
+type: "<type>"
+extdef: "True|False"
+[ parameters: <parameter_use_schema> ]
+Example #1 agents :
+- name: "control_plane_in"
+type: "mem"
+parameters:
+- name: "ADDR_WIDTH"
+value: "CP_IN_ADDR_WIDTH"
+- name: "DATA_WIDTH"
+value: "CP_IN_DATA_WIDTH"
+Example #2 non_uvmf_components :
+- name: "block_pred_inst"
+type: "block_predictor"
+extdef: "True"
+parameters:
+- name: "ADDR_WIDTH"
+value: "CP_IN_ADDR_WIDTH"
+- name: "DATA_WIDTH"
+value: "CP_IN_DATA_WIDTH"
+Example #3 qvip_memory_agents :
+- name: "ddr_instance_name"
+type: "qvip_memory_agent"
+qvip_environment: "configurator_generated_subenvironment_
+instance_name"
+parameters:
+- name: "CONFIG_T"
+value: "ddr_vip_config"
+- name: "TRANS_T"
+value: "ddr_mem_xfer"
+Example #4 subenvs :
+- name: "uvmf_generated_subenv_instance_name"
+type: "uvmf_generated_subenv_type"
+reg_block_instance_name: "Instance name of this
+sub environments register model within
+parent env reg model."
+parameters:
+- name: "ENV_DATA_WIDTH"
+value: "Override value for ENV_DATA_WIDTH"
+- name: "ENV_ADDR_WIDTH"
+value: "Override value for ENV_ADDR_WIDTH"
+
+scoreboard_schema
+-----------------
+Description: Defines a scoreboard instantiation. Optional arguments are
+shown in square brackets.
+Structure name: "<name>"
+sb_type: "<type>"
+trans_type: "<type>"
+[ parameters: <parameter_use_schema> ]
+Example scoreboards :
+- name: "control_plane_in_sb"
+sb_type: "uvmf_in_order_scoreboard_array"
+trans_type: "mem_transaction"
+parameters:
+- name: "ARRAY_DEPTH"
+value: "NUM_CHANNELS"
+
+parameter_use_schema
+--------------------
+Description: Used as part of a component schema, defines a parameter
+name/value pair for the component's instantiation
+Structure name: "<name>"
+value: "<value>"
+Example See use in the component_schema example.
+
+parameter_def_schema
+--------------------
+Description: Defines a single parameter. All arguments except 'value' are required.
+If 'value' is not specified the parameter will not have a
+default value defined.
+Structure name: "<name>"
+type: "<type>"
+[ value: "<value>"]
+Example parameters :
+- name: "ADDR_WIDTH"
+type: "int"
+value: "16"
+
+import_schema
+-------------
+Description: Defines a single package import
+Structure name: "<name>"
+Example imports :
+- name: "my_pkg"
+- name: "my_other_pkg"
+
+qvip_env_schema
+---------------
+Description: Creates a QVIP sub-environment instantiation
+Structure name: "<name>"
+type: "<type>"
+Example qvip_subenvs :
+- name: "qvip_env"
+type: "axi4_2x2_fabric_qvip"
+
+tlm_port_schema
+---------------
+Description: Defines a TLM port/export to instantiate. The "type" field defines
+the transaction type to which the component will be parameterized
+and the "connected_to" field indicates what will be
+driving/consuming items associated with this component.
+Structure name: "<name>"
+trans_type: "<type>"
+connected_to: "<item>"
+Example analysis_ports :
+- name: "control_plane_in_ap"
+trans_type: "mem_transaction"
+connected_to: "control_plane_in.monitored_ap"
+
+tlm_schema
+----------
+Description: Defines a TLM connection within the environment. The "driver"
+field should be a reference to a port emitting items and the "reciever"
+should be a reference to an export/imp consuming items.
+The validate field is optional. It checks the provided driver and
+receiver against available valid drivers and receivers.
+Structure driver: "<driving_port>"
+receiver: "<receiving_port>"
+validate: "<True|False>"
+Example tlm_connections :
+- driver: "control_plane_in.monitored_ap"
+receiver: "block_a_pred.control_plane_in_ae"
+validate: "True"
+- driver: "block_a_pred.predicted_item_ap"
+receiver: "scoreboard.expected_analysis_export"
+
+qvip_tlm_schema
+---------------
+Description: Defines a TLM connection within the environment involving a
+QVIP component as the driver. The "driver" field should be
+a reference to a QVIP agent underneath its containing QVIP
+sub-environment, the "ap_key" should refer to the associative
+array string key within the agent's analysis port array and the
+"receiver" should be a reference to an export/imp consuming
+items. The validate field is optional. It checks the provided
+driver and receiver against available valid drivers and receivers.
+In the example below, the QVIP sub-environment name is
+"qvip_env" and the underlying agents are "mgc_axi4_m0" in
+the first entry and "mgc_axi4_m1" in the second.
+Refer to QVIP documentation for a list of default AP keys available
+for each QVIP protocol.
+Structure driver: "<driving_agent>"
+ap_key: "<key>"
+receiver: "<receiving_port>"
+validate: "<True|False>"
+Example qvip_connections :
+- driver: "qvip_env.mgc_axi4_m0"
+ap_key: "trans_ap"
+receiver: "block_a_pred.control_plane_in_ae"
+validate: "False"
+- driver: "qvip_env.mgc_axi4_m1"
+ap_key: "trans_ap"
+receiver: "block_a_pred.secure_data_plane_in_ae"
+
+config_var_schema
+-----------------
+Description: Defines a configuration variable to use in the given environment.
+All arguments are required unless denoted with square brackets.
+Default for 'isrand' is 'False'. If 'isrand' is 'True' the given configuration
+variable will be marked with the SystemVerilog 'rand'
+keyword, allowing it to be modified when the object's 'randomize()'
+function is called. If 'value' is specified, the configuration
+variable will be provided an initial value when declared. The
+'comment' field is optional and if specified, will be placed on the
+line above the variable declaration.
+Structure name: "<name>"
+type: "<type>"
+[isrand: "True|False"]
+[value: "<value>"]
+[comment: "<text>"]
+Example config_vars :
+- name: "block_a_cfgVar"
+type: "bit [3:0]"
+isrand: "True"
+value: "4'b0101"
+comment: "Example variable comment."
+
+config_value_schema
+-------------------
+Description: Defines desired values for underlying sub-environment and agent
+configuration variables. Paths to configuration variables use the
+standard 'dot' notation, relative to the current environment's
+configuration object (which is a parent for all underlying subconfiguration
+objects). Incorrect paths or incorrect value types
+will result in compile or runtime errors during simulation.
+Structure name: "<name>"
+value: "<value>"
+Example "my_env":
+config_variable_values:
+- name: "my_subenv.env_cfg_value"
+value: "32"
+- name: "my_interface.string_val"
+value: "foo"
+
+constraint_schema
+-----------------
+Description: Defines a constraint to be applied to the configuration variables
+for the given environment. The 'name' and 'value' arguments are
+required. The 'comment' field is optional and if specified, will be
+placed on the line above the constraint declaration.
+Structure name: "<name>"
+value: "<value>"
+[comment: "<text>"]
+Example config_constraints :
+- name: "address_word_align_c"
+value: "{ address[1:0]==2'b00; }"
+comment: "Word alligned addresses."
+
+imp_decl_schema
+---------------
+Description: Specify that an imp_decl macro be defined for this environment
+package
+Structure name: "<name>"
+Example imp_decls :
+- name: "mem_EXPECTED"
+- name: "mem_ACTUAL"
+
+reg_model_schema
+----------------
+Description: Specify how a given UVM register model should be instantiated
+and connected in the environment. The "use_adapter" and
+"use_explicit_prediction" entries default to "True". Note: At
+this time only one map entry is supported. More beyond the first
+will be ignored.
+The optional reg_model_package can be used to specify the
+name of the package containing the register model. The optional
+reg_block_class can be used to specify the name of the top level
+register block. The optional reg_adapter_type can be used to
+specify the reg adapter class type. When the interface used in
+the maps is a uvmf agent then the reg adapter type is automatically
+determined by the interface. When the interface used in
+maps is either qvip or other then this field can be used to specify
+the reg adapter type. The interface_tpe field overrides the
+qvip_agent field and allows for custom interfaces and their register
+adapters to be used with the register model.
+When using a QVIP agent for the interface, set qvip_agent to
+"True" and set the interface value to include the QVIP subenvironment
+name and agent name. For example: interface:
+"qvip_env.axi4_master_1". When using a QVIP agent for the
+regmodel map entry, the correct regmodel adapter must be used
+from the QVIP installation. The UVM reg predictor must also
+be updated to reflect the QVIP sequence item used by the QVIP
+reg adapter. Look for UVMF_CHANGE_ME in the generated environment
+class for areas that need customization. If omitted,
+qvip_agent defaults to "False". The optional interface_type
+field provides the ability to specify a custom interface for use
+with the register model. If present,the optional interface_type
+value overrides the qvip_agent value. If the values are contradictory,
+the generator will provide a message about the contradiction
+and use the interface_type value. If other is used for
+interface_type then reg_adapter_class must be used to specify
+the register adapter class and any parameter overrides for the
+register adapter.
+Structure use_adapter: "True|False"
+use_explicit_prediction: "True|False"
+reg_model_package: "<reg_package_name>"
+reg_block_class: "<top_reg_block_class_name>"
+reg_adapter_class: "<class_type_of_reg_adapter>"
+maps:
+- name: "<map_name>"
+interface: "<interface_name>"
+interface_type: "<uvmf|qvip|other>"
+qvip_agent: "<True|False>"
+Example register_model :
+use_adapter: "True"
+use_explicit_prediction: "True"
+reg_model_package: "reg_model_pkg"
+reg_block_class: "reg_block"
+reg_adapter_class: "my_reg_adapter"
+maps:
+- name: "bus_map"
+interface: "control_plane_in"
+qvip_agent: "False"
+
+typedef_schema
+--------------
+Description: Defines a typedef. All arguments are required
+Structure name: "<name>"
+type: "<type>"
+Example typedefs :
+- name: "addr_t"
+type: "bit [15:0]"
+
+
+
+
+
+Bench
+=====
+
+Properties
+----------
+Name                                      Type                        Description
+----------------------------------------  -------------------------   ------------------------------------------------------------
+existing_library_com
+ponent (Optional)
+string Informs the generator that
+this bench has already been
+generated. This YAML is for
+reference only and will not
+generate new code unless the
+'overwrite' switch is used.
+top_env string (Required) Specify the name
+of the top-level environment
+to instantiate in this bench.
+YAML definition for this enviornment
+must be provided.
+top_env_params List of parameter_
+use_schema
+List of parameters to apply at
+the instantiation of the toplevel
+environment
+parameteres List of parameter_
+def_schema
+List of parameters to be
+defined within the top-level
+bench
+veloce_ready True|False Defaults to True. Produce
+emulation-ready code when
+set to "True"
+use_coemu_clk_rst_gen True|False Defaults to "False". If True,
+the bench will utilize more
+complex but more capable
+clock and reset generation capabilities
+clock_half_period string Time duration of a half-period
+of the clock. Example: '6ns'
+or '6'
+clock_phase_offset string Time duration before first
+clock edge. Example: '25ns'
+or '25'
+reset_assertion_level True|False Assertion level of reset signal
+driven by test bench
+reset_duration string Time duration reset is asserted
+at start of simulation.
+Example: '100ns'
+active_passive_default string Defines the active_passive
+value for all agents not
+specifically defined using the
+active_passive schema.
+The default value for this
+variable is ACTIVE. If set to
+ACTIVE then all PASSIVE
+agents must be specified in
+the active_passive schema.
+If set to PASSIVE then
+all ACTIVE agents must be
+specified in the active_passive
+schema. Example: 'ACTIVE'
+active_passive List of active_
+passive_schema
+Specify active/passive mode
+of operation for any underlying
+BFMs. Default
+is defined by the
+active_passive_default
+variable. For environments
+that contain subenvironments,
+the full UVM
+path of the agent must be
+specified from the top level
+environment including subenvironments.
+Underscores,
+_'s, must be used as a delimiter
+because dots, .'s, are
+reserved characters in verilog.
+interface_params List of interface_
+param_schema
+Structure describing how any
+underlying BFMs should be
+parameterized
+imports List of import_
+schema
+List indicating all of the packages
+that should be imported
+by this bench package
+additional_tops List of string List extra top-level modules to
+be instantiated within the test
+bench
+mtlb_ready True|False Defaults to False. The generated
+bench will generate files
+allowing it to work with Matlab
+use_bcr True|False Defaults to False. If true, calls
+to make vrun will use BCR
+underneath other than the default
+make flow
+bench_plusargs List of
+plusarg_schema
+Optional. List describing any
+desired plusargs to check and
+store within the generated
+bench's test_top class during
+the build phase execution
+
+parameter_use_schema
+--------------------
+Description: Used as part of a component schema, defines a parameter
+name/value pair for the component's instantiation
+Structure name: "<name>"
+value: "<value>"
+Example See use in the component_schema example
+
+parameter_def_schema
+--------------------
+Description: Defines a single parameter. All arguments except 'value' are required.
+If 'value' is not specified the parameter will not have a
+default value defined.
+Structure name: "<name>"
+type: "<type>"
+[ value: "<value>"]
+Example parameters :
+- name: "ADDR_WIDTH"
+type: "int"
+value: "16"
+
+import_schema
+-------------
+Description: Defines a single package import
+Structure name: "<name>"
+Example imports :
+- name: "my_pkg"
+- name: "my_other_pkg"
+
+active_passive_schema
+---------------------
+Description: Specifies if the given BFM (specified by "bfm_name") is ACTIVE
+or PASSIVE for this test bench. If left unspecified the
+BFM will be ACTIVE.
+Structure bfm_name: "<name>"
+value: "ACTIVE|PASSIVE"
+Example active_passive :
+- bfm_name: "mem_agent"
+value: "ACTIVE"
+- bfm_name: "dma_agent"
+value: "PASSIVE"
+
+interface_param_schema
+----------------------
+Description: Specifies how a given BFM should be parameterized when instantiated
+within the bench. Note: These entries are unnecessary if
+the global variable elaborate_bfm_parameters is set to True, at
+which point the script will attempt to automatically determine
+BFM parameterization.
+Structure bfm_name: "<name>"
+value: [ parameter_use_schema ]
+Example interface_params :
+- bfm_name: "control_plane_in"
+value:
+- name: "ADDR_WIDTH"
+value: "16"
+- name: "DATA_WIDTH"
+value: "32"
+
+plusarg_schema
+--------------
+Description: Specifies the details of a plusarg to be tested for and captured
+within the generated test_top's build phase method. Only
+name is required, all other entries are optional.
+If only name is specified, a simple $test$plusargs is used
+to test for the presence of the given plusarg, storing the result in
+a variable of type bit of the same name as the plusarg.
+If var_type and plusarg_type are provided, a $value$plusargs
+call is used to capture a provided value of the plusarg from the
+command-line. var_type determines the type of the variable
+(string, int, etc) while plusarg_type specifies one of the SystemVerilog
+format specifiers that are legal within a testplusargs
+call, such as %s or %d. The format specifier must be valid for the
+specified variable type, and both var_type and plusarg_type
+must both be specified.
+An optional default value for the plusarg variable may be
+specified with default_value, which will the variable value if
+the plusarg is not provided on the command line.
+An optional assignment to a top-level environment configuration
+object variable can be initiated as well, using the
+env_config entry, which must refer to the name of a valid
+top-env config variable name that is type compatible to the
+plusarg type.
+Structure name: "<name>"
+plusarg_type: "<%s|%d|%b|%h>"
+var_type: "<SV Type>"
+default_value: "<default value>"
+env_config: "<top_env config var name>"
+Example bench_plusargs :
+- name: "my_string_plusarg"
+var_type: "string"
+plusarg_type: "%s"
+default_value: "default_was_used"
+- name: "simple_test_plusarg"
+- name: "my_int_plusarg"
+var_type: "int"
+plusarg_type: "%d"
+env_config: "top_env_config_var_name"
+

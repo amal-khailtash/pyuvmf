@@ -1,0 +1,4 @@
+digraph {
+	m -> u
+	a -> d
+}

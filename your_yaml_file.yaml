@@ -1,0 +1,93 @@
+uvmf:
+  benches:
+    block_c:
+      clock_half_period: 6ns
+      clock_phase_offset: 21ns
+      imports:
+        '0': null
+        '1': null
+      reset_assertion_level: 'True'
+      reset_duration: 250ns
+      top_env: block_c
+  global:
+    bench_location: /path_to/.../bench_location
+    elaborate_bfm_parameters: false
+    environment_location: /path_to/.../environment_location
+    flat_output: true
+    header: '// Header that will be used across all files
+
+      // (c) My Company
+
+      '
+    interface_location: /path_to/.../interface_location
+    vip_location: /path_to/.../vip_location
+  interfaces:
+    abcd:
+      clock: paClk
+      config_constraints:
+        '0': null
+        '1': null
+      config_vars:
+        '0': null
+        '1': null
+        '2': null
+      dpi_define:
+        comp_args: -c -DPRINT32 -O2
+        files:
+          '0': null
+          '1': null
+        imports:
+          '0': null
+          '1': null
+        link_args: -shared
+        name: pktPkgCFunctions
+      hdl_typedefs:
+        '0': null
+        '1': null
+        '2': null
+      hvl_typedefs:
+        '0': null
+        '1': null
+      infact_ready: true
+      parameters:
+        '0': null
+        '1': null
+      ports:
+        '0': null
+        '1': null
+        '2': null
+      reset: paRst
+      reset_assertion_level: false
+      transaction_constraints:
+        '0': null
+        '1': null
+      transaction_vars:
+        '0': null
+        '1': null
+        '2': null
+        '3': null
+        '4': null
+        '5': null
+        '6': null
+  util_components:
+    block_a_predictor:
+      analysis_exports:
+        '0': null
+        '1': null
+      analysis_ports:
+        '0': null
+        '1': null
+      type: predictor
+    control_plane_predictor:
+      analysis_exports:
+        '0': null
+      analysis_ports:
+        '0': null
+      parameters:
+        '0': null
+        '1': null
+      type: predictor
+    unsecure_data_plane_predictor:
+      parameters:
+        '0': null
+      type: predictor

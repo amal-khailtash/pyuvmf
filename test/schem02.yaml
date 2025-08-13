@@ -1,0 +1,26 @@
+# This is a YAML file for describing a simple VHDL design.
+
+# The entities in the design.
+entities:
+  - adder:
+      ports:
+        - a: in
+        - b: in
+        - sum: out
+  - multiplier:
+      ports:
+        - a: in
+        - b: in
+        - product: out
+
+# The structural model of the design.
+structural_model:
+  - adder:
+      a: multiplier.product
+      b: adder.a
+      sum: adder.sum
+
+# The connections between the entities.
+connections:
+  - multiplier.product -> adder.a
+  - adder.sum -> multiplier.a

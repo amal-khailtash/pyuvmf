@@ -1,0 +1,209 @@
+uvmf:
+  benches:
+    block_c:
+      clock_half_period: 6ns
+      clock_phase_offset: 21ns
+      imports:
+        '0':
+          name: mgc_apb3_v1_0_pkg
+        '1':
+          name: mgc_axi4_v1_0_pkg
+      reset_assertion_level: 'True'
+      reset_duration: 250ns
+      top_env: block_c
+  global:
+    bench_location: /path_to/.../bench_location
+    elaborate_bfm_parameters: false
+    environment_location: /path_to/.../environment_location
+    flat_output: false
+    header: '// Header that will be used across all files
+
+      // (c) My Company
+
+      '
+    interface_location: /path_to/.../interface_location
+    vip_location: /path_to/.../vip_location
+  interfaces:
+    abcd:
+      clock: paClk
+      config_constraints:
+        '0':
+          name: valid_dst_c
+          value: '{ src_address inside {[63:16], 1025}; }'
+        '1':
+          name: valid_dst_c
+          value: '{ src_address inside {[63:16], 1025}; }'
+      config_vars:
+        '0':
+          isrand: 'False'
+          name: abcd_cfgVar1
+          type: bit
+        '1':
+          isrand: 'True'
+          name: abcd_cfgVar2
+          type: colors_t
+        '2':
+          isrand: 'False'
+          name: abcd_cfgVar3
+          type: bit [3:0]
+      dpi_define:
+        comp_args: -c -DPRINT32 -O2
+        files:
+          '0': myFirstIfFile.c
+          '1': mySecondIfFile.c
+        imports:
+          '0':
+            c_args: (unsigned int variable1, unsigned int variable2)
+            c_return_type: void
+            name: hello_world_from_interface
+            sv_args:
+              '0':
+                dir: input
+                name: variable1
+                type: int unsigned
+              '1':
+                dir: input
+                name: variable2
+                type: int unsigned
+            sv_return_type: void
+          '1':
+            c_args: (unsigned int variable3, unsigned int variable4)
+            c_return_type: void
+            name: good_bye_world_from_interface
+            sv_args:
+              '0':
+                dir: input
+                name: variable3
+                type: int unsigned
+              '1':
+                dir: input
+                name: variable4
+                type: int unsigned
+            sv_return_type: void
+        link_args: -shared
+        name: pktPkgCFunctions
+      hdl_typedefs:
+        '0':
+          name: my_byte_t
+          type: byte
+        '1':
+          name: my_word_t
+          type: 'bit [15:0] '
+        '2':
+          name: colors_t
+          type: enum { red, green, blue, yellow, white, black }
+      hvl_typedefs:
+        '0':
+          name: my_object_t
+          type: uvm_object
+        '1':
+          name: my_object_t1
+          type: uvm_object
+      infact_ready: false
+      parameters:
+        '0':
+          name: NUM_FILTERS
+          type: int
+          value: '20'
+        '1':
+          name: NUM_TAPS
+          type: int
+          value: '12'
+      ports:
+        '0':
+          dir: input
+          name: abcd_wdata
+          width: '8'
+        '1':
+          dir: input
+          name: abcd_addr
+          width: '16'
+        '2':
+          dir: output
+          name: abcd_rdata
+          width: '8'
+      reset: paRst
+      reset_assertion_level: true
+      transaction_constraints:
+        '0':
+          name: valid_dst_c
+          value: '{ dst_address inside {1,2,4,8,16,32,64,128,256,512,1024,2048}; }'
+        '1':
+          name: valid_dst_c
+          value: '{ dst_address inside {1,2,4,8,16,32,64,128,256,512,1024,2048}; }'
+      transaction_vars:
+        '0':
+          iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar1
+          type: my_byte_t
+        '1':
+          iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar2
+          type: int
+        '2':
+          iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar3
+          type: bit [15:0]
+        '3':
+          iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar4
+          type: colors_t
+        '4':
+          iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar5
+          type: byte
+        '5':
+          iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar6
+          type: bit [31:0]
+        '6':
+          iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar7
+          type: integer
+  util_components:
+    block_a_predictor:
+      analysis_exports:
+        '0':
+          name: control_plane_in_ae
+          type: mem_transaction
+        '1':
+          name: secure_data_plane_in_ae
+          type: pkt_transaction
+      analysis_ports:
+        '0':
+          name: control_plane_sb_ap
+          type: mem_transaction
+        '1':
+          name: secure_data_plane_sb_ap
+          type: pkt_transaction
+      type: predictor
+    control_plane_predictor:
+      analysis_exports:
+        '0':
+          name: control_plane_in_ae
+          type: ae_mem_transaction_t
+      analysis_ports:
+        '0':
+          name: control_plane_sb_ap
+          type: ap_mem_transaction_t
+      parameters:
+        '0':
+          name: ae_mem_transaction_t
+          type: type
+        '1':
+          name: ap_mem_transaction_t
+          type: type
+      type: predictor
+    unsecure_data_plane_predictor:
+      parameters:
+        '0':
+          name: control_plane_in_ae_t
+          type: type
+      type: predictor

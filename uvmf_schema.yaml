@@ -1,0 +1,279 @@
+# uvmf schema
+
+title:
+  UVMF Schema
+description: |
+  Schema for UVMF (Universal Verification Methodology Framework) Yaml.
+
+uvmf:
+  type: object
+  properties:
+    global:
+      type: object
+      properties:
+        header:
+          type: string
+          format: block-scalar
+          description: |
+            Define a global header that is placed at the top of all files
+            that inherit the base template file (all SystemVerilog files).
+        flat_output:
+          type: boolean
+          default: false
+          description: Can either take a value of "True" or "False", defaulting to
+            "False". When "True", all generated source for a given
+            bench/environment/interface will be placed in a single flat directory.
+            When "False", most files will be placed in a subdirectory
+            called "src" underneath the directory reserved for a given
+            bench/environment/interface.
+        vip_location:
+          type: string
+          default: verification_ip
+          description: This variable can be used to control where generated interface
+            source code is placed. The default value, if left unspecified,
+            is "verification_ip". The directories defined by "interface_
+            location" and "environment_location" will exist underneath
+            this directory.
+        interface_location:
+          type: string
+          default: interface_packages
+          description: This variable can be used to control where generated interface
+            source code is placed. The default value, if left unspecified, is
+            "interface_packages". This directory's parent structure is defined
+            by the "vip_location" variable.
+        environment_location:
+          type: string
+          default: environment_packages
+          description: This variable can be used to control where generated environment
+            source code is placed. The default value, if left unspecified, is
+            "environment_packages". This directory's parent structure is
+            defined by the "vip_location" variable.
+        bench_location:
+          type: string
+          default: project_benches
+          description: This variable can be used to control where generated bench
+            source code is placed. The default value, if left unspecified, is
+            "project_benches".
+        elaborate_bfm_parameters:
+          type: boolean
+          default: true
+          description: This variable controls automatic BFM parameter elaboration. If
+            set to 'True', the script will attempt to automatically determine
+            the values for any unspecified BFM parameter values based on
+            how they are set on the HVL side of the testbench. If left unspecified
+            or set to 'False', the user must explicitly specify parameter
+            values for all BFMs in the 'interface_params' section of the bench
+            YAML. In most situations, automatic elaboration is expected to
+            work but in some corner cases the script may not be able to
+            successfully determine the correct values, in which case this variable
+            should be set to 'False' and explicit BFM parameterization
+            should be used.
+    interfaces:
+      type: object
+      properties:
+        existing_library_component:
+          type: string
+          description: Informs the generator that this interface has already been generated. This YAML is for reference only and will not generate new code unless the 'overwrite' switch is used.
+        clock:
+          type: string
+          description: Name of primary clock. Additional clocks must be added manually
+        reset:
+          type: string
+          description: Name of primary reset. Additional clocks must be added manually. If interface has no reset use 'dummy' and remove associated code from interface
+        reset_assertion_level:
+          type: boolean
+          description: Assertion level for this protocol. If True the protocol will use an active high reset
+        vip_lib_env_variable:
+          type: string
+          description: Name of environment variable that will point to the location of the source for this environment package
+        veloce_ready:
+          type: boolean
+          default: True
+          description: Defaults to True. When True, generated code is a Veloce ready/friendly interface
+        infact_ready:
+          type: boolean
+          default: False
+          description: Defaults to False. When True, generated code is a Infact ready/friendly interface
+        mtlb_ready:
+          type: boolean
+          default: False
+          description: Defaults to False. The generated interface will generate files allowing it to work with Matlab
+        parameters:
+          type: object
+          properties:
+            name:
+              type: string
+            type:
+              type: string
+            value:
+              type: string
+              # optional: True
+          required:
+            - name
+            - type
+          description: Defines a single parameter. All arguments except value are required. If value is not specified the parameter will not have a default value defined
+        hdl_typedefs:
+          type: object
+          properties:
+            name:
+              type: string
+            type:
+              type: string
+        hvl_typedefs:
+          type: object
+          properties:
+            name:
+              type: string
+            type:
+              type: string
+        ports:
+          type: object
+          properties:
+            name:
+              type: string
+            width:
+              type: string
+              oneOf:
+                - type: string
+                - type: array
+                  items:
+                    type: string
+            dir:
+              type: string
+              enum:
+                - input
+                - output
+                - inout
+            reset_value:
+              type: string
+              optional: True
+        transaction_vars:
+          type: object
+          properties:
+            name:
+              type: string
+            type:
+              type: string
+            isrand:
+              type: boolean
+              optional: True
+              default: False
+            iscompare:
+              type: boolean
+              optional: True
+              default: True
+            unpacked_dimension:
+              type: string
+              optional: True
+            comment:
+              type: string
+              optional: True
+        config_vars:
+          type: object
+          properties:
+            name:
+              type: string
+            type:
+              type: string
+            isrand:
+              type: boolean
+              optional: True
+              default: False
+            value:
+              type: string
+              optional: True
+            comment:
+              type: string
+              optional: True
+        transaction_constraints:
+          type: object
+          properties:
+            name:
+              type: string
+            value:
+              type: string
+            comment:
+              type: string
+              optional: True
+        dpi_define:
+          type: object
+          properties:
+            name:
+              type: string
+            files:
+              type: array
+              items:
+                type: string
+            comp_args:
+              type: string
+            link_args:
+              type: string
+            exports:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  return_type:
+                    type: string
+                  c_args:
+                    type: string
+                  sv_args:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        type:
+                          type: string
+                        dir:
+                          type: string
+                          enum:
+                            - input
+                            - output
+                            - inout
+                        unpacked_dimension:
+                          type: string
+                          optional: True
+            imports:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  return_type:
+                    type: string
+                  c_args:
+                    type: string
+                  sv_args:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        type:
+                          type: string
+                        dir:
+                          type: string
+                          enum:
+                            - input
+                            - output
+                            - inout
+                        unpacked_dimension:
+                          type: string
+                          optional: True
+      required:
+        - clock
+        - reset
+      #   # - parameters
+      #   # - typedefs
+      #   # - port_schema
+      #   # - transaction_vars
+      #   # - config_vars
+      #   # - transaction_constraints
+      #   # - dpi_define
+      #   # - imports

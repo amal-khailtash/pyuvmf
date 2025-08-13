@@ -1,0 +1,390 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://siemens.com/uvmf/uvmf.schema.json",
+    "title": "UVM Framework YAML Schema",
+    "description": "",
+    "type": "object",
+    "properties": {
+        "uvmf": {
+            "$ref": "#defs/uvmfType"
+        }
+    },
+    "required": ["uvmf"],
+    "additionalProperties": false,
+    "defs": {
+        "uvmfType": {
+            "title": "UVM Framework Specification",
+            "type": "object",
+            "properties": {
+                "benches": {
+                    "type": "object",
+                    "patternProperties": {
+                        ".*": { "$ref": "#defs/benchType" }
+                    }
+                },
+                "environments": {
+                    "type": "object",
+                    "patternProperties": {
+                        ".*": {
+                            "$ref": "#defs/envType"
+                        }
+                    }
+                },
+                "interfaces": {
+                    "type": "object",
+                    "patternProperties": {
+                        ".*": { "$ref": "#defs/interfaceType" }
+                    }
+                },
+                "util_components": {
+                    "type": "object",
+                    "patternProperties": {
+                        ".*": { "$ref": "#defs/utilityCompType" }
+                    }
+                }
+            },
+            "additionalProperties": false
+        },
+        "envType": {
+            "title": "UVM Environment Description",
+            "description": "",
+            "type": "object",
+            "properties": {
+                "agents": { "$ref": "#defs/componentAgentInstsType" },
+                "analysis_components": { "$ref": "#defs/componentInstsType" },
+                "analysis_ports": { 
+                    "title": "Analysis Ports",
+                    "$ref": "#defs/tlmPortsType" 
+                },
+                "analysis_exports": { 
+                    "title": "Analysis Exports",
+                    "$ref": "#defs/tlmPortsType" 
+                },
+                "config_constraints": { "$ref": "#defs/constraintsType" },
+                "config_vars": { "$ref": "#defs/configVarsDecl" },
+                "config_variable_values": { "$ref": "#defs/configVarsDef"},
+                "hvl_pkg_parameters": { "$ref": "#defs/parametersDeclType" },
+                "imports": { "$ref": "#defs/importsDeclType" },
+                "non_uvmf_components": { "$ref": "#defs/componentInstsType" },
+                "parameters": { "$ref": "#defs/parametersDeclType" },
+                "scoreboards": { "$ref": "#defs/scoreboardsType" },
+                "subenvs": { "$ref": "#defs/componentInstsType" },
+                "tlm_connections": { "$ref": "#defs/tlmConnectionsType" },
+				"register_model": { "$ref": "#defs/regModelType" }
+            },
+            "additionalProperties": false
+        },
+        "interfaceType": {
+            "type": "object",
+            "properties": {
+                "clock": { "type": "string" },
+                "config_constraints": { "$ref": "#defs/constraintsType" },
+                "config_vars": { "$ref": "#defs/configVarsDecl" },
+                "hdl_pkg_parameters": { "$ref": "#defs/parametersDeclType" },
+                "hdl_typedefs": { "$ref": "#defs/typedefsType" },
+                "hvl_pkg_parameters": { "$ref": "#defs/parametersDeclType" },
+                "hvl_typedefs": { "$ref": "#defs/typedefsType" },
+                "imports": { "$ref": "#defs/importsDeclType" },
+                "parameters": { "$ref": "#defs/parametersDeclType" },
+                "ports": { "$ref": "#defs/portsType" },
+                "reset": { "type": "string" },
+                "reset_assertion_level": {"$ref": "#defs/boolType" },
+                "response_info": { "$ref": "#defs/responseInfoType" },
+                "transaction_constraints": { "$ref": "#defs/constraintsType" },
+                "transaction_vars": { "$ref": "#defs/transactionVarsType" },
+                "veloce_ready": { "$ref": "#defs/boolType" }
+            },
+            "required": ["clock", "reset"]
+        },
+        "analysisPortsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/analysisPortType" },
+            "additionalProperties": false
+        },
+        "analysisPortType": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "type": { "type": "string" }
+            },
+            "required": ["name", "type"],
+            "additionalProperties": false
+        },
+        "boolType": {
+            "type": "string",
+            "enum": ["True", "False"]
+        },
+        "componentAgentInstsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/componentAgentInstType" }
+        },
+        "componentAgentInstType": {
+            "title": "Agent Instance",
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "type": { "type": "string" },
+                "extdef": { "type": "string" },
+				"initiator_responder": {
+					"type": "string",
+					"enum": ["INITIATOR", "RESPONDER" ]
+				},
+                "parameters": { "$ref": "#defs/parametersDefType" }
+            },
+            "required": ["name", "type"],
+            "additionalProperties": false
+        },
+        "componentInstsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/componentInstType" }
+        },
+        "componentInstType": {
+            "title": "Component Instance",
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "type": { "type": "string" },
+                "extdef": { "type": "string" },
+                "parameters": { "$ref": "#defs/parametersDefType" }
+            },
+            "required": ["name", "type"],
+            "additionalProperties": false
+        },
+        "constraintsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/constraintType" }
+        },
+        "constraintType": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "value": { "type": "string" }
+            },
+            "required": ["name", "value"]
+        },
+        "configVarsDecl": {
+            "title": "Configuration Variables",
+            "type": "array",
+            "items": { "$ref": "#defs/configVarDecl" }
+        },
+        "configVarDecl": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "type": { "type": "string" },
+                "value": { "type": "string" },
+                "isrand": { "type": "string" }
+            },
+            "required": ["name", "type"]
+        },
+        "configVarsDef": {
+            "type": "array",
+            "items": { "$ref": "#defs/configVarDef" }
+        },
+        "configVarDef": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "value": { "type": "string" }
+            }
+        },
+        "importsDeclType": {
+            "title": "SV Packages to import",
+            "type": "array",
+            "items": {
+                "$ref": "#defs/importDeclType"
+            }
+        },
+        "importDeclType": {
+            "title": "SV Package to import",
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" }
+            },
+            "required": ["name" ]
+        },
+        "parametersDeclType": {
+            "title": "Entity Parameters",
+            "type": "array",
+            "items": {
+                "$ref": "#defs/parameterDeclType"
+            }
+        },
+        "parameterDeclType": {
+            "title": "Parameter Declaration",
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            },
+            "required": ["name", "type"]
+        },
+        "parametersDefType": {
+            "title": "Parameter Values",
+            "type": "array",
+            "items": { "$ref": "#defs/parameterDefType" }
+        },
+        "parameterDefType": {
+            "title": "Parameter Value",
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "value": { "type": "string" }
+            },
+            "required": ["name", "value"]
+        },
+        "portsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/portType" }
+        },
+        "portType": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "width": { "type": "string" },
+                "dir": { 
+                    "type": "string",
+                    "enum": ["input", "output", "inout"]
+                },
+                "reset_value": { "type": "string"}
+            },
+            "required": ["name", "width", "dir"]
+        },
+		"regModelType": {
+		    "type": "object",
+			"properties": {
+			    "use_adapter": { "$ref": "#/defs/boolType" },
+				"use_explicit_prediction": { "$ref": "#/defs/boolType" },
+				"reg_model_package": { "type": "string" },
+				"reg_block_class": { "type": "string" },
+				"maps": {
+				    "type": "array",
+					"items": { "$ref": "#/defs/regModelMapType" }
+				}
+			}
+		},
+		"regModelMapType": {
+			"type": "object",
+			"properties": {
+				"name": { "type": "string" },
+				"interface": { "type": "string" },
+				"qvip_agent": { "$ref": "#/defs/boolType" }
+			}
+		},
+        "responseInfoType": {
+            "type": "object",
+            "properties": {
+                "operation": { "type": "string" },
+                "data": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                }
+            },
+            "required": ["operation", "data"]
+        },
+        "scoreboardsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/scoreboardType" }
+        },
+        "scoreboardType": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "sb_type": { "type": "string" },
+                "trans_type": { "type": "string" },
+                "parameters": { "$ref": "#defs/parametersDefType" }
+            },
+            "required": ["name", "sb_type", "trans_type"]
+        },
+        "tlmConnectionsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/tlmConnectionType" }
+        },
+        "tlmConnectionType": {
+            "type": "object",
+            "properties": {
+                "driver": { "type": "string" },
+                "receiver": { "type": "string" },
+                "validate": { "type": "string" }
+            },
+            "required": ["driver", "receiver"]
+        },
+        "tlmPortsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/tlmPortType" }
+        },
+        "tlmPortType": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "trans_type": { "type": "string" },
+                "connected_to": { "type": "string" }
+            },
+            "required": ["name","trans_type","connected_to"]
+        },
+        "transactionVarsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/transactionVarType" }
+        },
+        "transactionVarType": {
+            "type": "object",
+            "properties": {
+                "name": { "$type": "string" },
+                "type": { "$type": "string" },
+                "isrand": { "$ref": "#defs/boolType" },
+                "iscompare": { "$ref": "#defs/boolType" },
+                "unpacked_dimension": { "type": "string" },
+                "comment": { "type": "string" }
+            },
+            "required": ["name", "type"]
+        },
+        "typedefsType": {
+            "type": "array",
+            "items": { "$ref": "#defs/typedefType" }
+        },
+        "typedefType": {
+            "type": "object",
+            "properties": {
+                "name": { "type": "string" },
+                "type": { "type": "string" }
+            },
+            "required": ["name", "type"]
+        },
+        "benchType": {
+            "title": "UVM Top-Level Bench Description",
+            "type": "object",
+            "properties": {
+                "imports": { "$ref": "#defs/importsDeclType" },
+                "top_env": { "type": "string" },
+                "parameters": { "$ref": "#defs/parametersDeclType" },
+                "top_env_params": { "$ref": "#defs/parametersDefType" },
+				"clock_half_period": { "type": "string" },
+				"clock_phase_offset": { "type": "string" },
+				"reset_assertion_level": { "$ref": "#defs/boolType" },
+				"reset_duration": { "type": "string" }
+            },
+            "required": ["top_env"]
+        },
+        "utilityCompType": {
+            "title": "UVM Utility Component Description",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "enum": ["predictor", "coverage", "scoreboard"]
+                },
+                "analysis_exports": { "$ref": "#defs/analysisPortsType" },
+                "analysis_ports": { "$ref": "#defs/analysisPortsType" },
+                "parameters": { "$ref": "#defs/parametersDeclType" }
+            },
+            "required": ["type"]
+        }
+    }
+}

@@ -1,0 +1,31 @@
+# uvmf schema
+
+type: object
+mapping:
+  uvmf:
+    type: object
+    mapping:
+      global:
+        type: object
+        mapping:
+          header:
+            type:                   str
+          flat_output:
+            type:                   bool
+          vip_location:
+            type:                   str
+          interface_location:
+            type:                   str
+          environment_location:
+            type:                   str
+          bench_location:
+            type:                   str
+          elaborate_bfm_parameters:
+            type:                   bool
+
+
+
+
+#          required:               yes
+
+

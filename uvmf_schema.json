@@ -1,0 +1,960 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://siemens.com/uvmf/uvmf.schema.json",
+
+  "title": "UVMF Schema",
+  "description": "Schema for UVMF 2023.1 (Universal Verification Methodology Framework) Yaml.",
+
+  "type": "object",
+  "properties": {
+    "uvmf": {
+      "type": "object",
+      "properties": {
+
+        "global": {
+          "description": "The global data structure provides information that can be used across all other types of objects (interfaces, environments, benches, etc).",
+          "type": "object",
+          "properties": {
+            "header": {
+              "description": "Used to define a global header that is placed at the top of all files that inherit the base template file (all SystemVerilog files).",
+              "type": "string",
+              "format": "block-scalar"
+            },
+            "flat_output": {
+              "description": "Can either take a value of 'True' or 'False', defaulting to 'False'. When 'True', all generated source for a given bench/environment/interface will be placed in a single flat directory. When 'False', most files will be placed in a subdirectory called 'src' underneath the directory reserved for a given bench/environment/interface.",
+              "type": "boolean",
+              "default": "False"
+            },
+            "vip_location": {
+              "description": "This variable can be used to control where generated interface source code is placed. The default value, if left unspecified, is 'verification_ip'. The directories defined by 'interface_location' and 'environment_location' will exist underneath this directory.",
+              "type": "string",
+              "default": "verification_ip"
+            },
+            "interface_location": {
+              "description": "This variable can be used to control where generated interface source code is placed. The default value, if left unspecified, is 'interface_packages'. This directory's parent structure is defined by the 'vip_location' variable.",
+              "type": "string",
+              "default": "interface_packages"
+            },
+            "environment_location": {
+              "description": "This variable can be used to control where generated environment source code is placed. The default value, if left unspecified, is 'environment_packages'. This directory's parent structure is defined by the 'vip_location' variable.",
+              "type": "string",
+              "default": "environment_packages"
+            },
+            "bench_location": {
+              "description": "This variable can be used to control where generated bench source code is placed. The default value, if left unspecified, is 'project_benches'.",
+              "type": "string",
+              "default": "project_benches"
+            },
+            "elaborate_bfm_parameters": {
+              "description": "This variable controls automatic BFM parameter elaboration. If set to 'True', the script will attempt to automatically determine the values for any unspecified BFM parameter values based on how they are set on the HVL side of the testbench. If left unspecified or set to 'False', the user must explicitly specify parameter values for all BFMs in the 'interface_params' section of the bench YAML. In most situations, automatic elaboration is expected to work but in some corner cases the script may not be able to successfully determine the correct values, in which case this variable should be set to 'False' and explicit BFM parameterization should be used.",
+              "type": "boolean",
+              "default": "True"
+            }
+          }
+        },
+
+        "interfaces": {
+          "description": "The interface YAML data structure contains information about an interface's name, associated transaction data, interface ports and configuration.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "existing_library_component": {
+                "type": "string",
+                "description": "Informs the generator that this interface has already been generated. This YAML is for reference only and will not generate new code unless the 'overwrite' switch is used."
+              },
+              "clock": {
+                  "type": "string",
+                  "description": "Name of primary clock. Additional clocks must be added manually"
+              },
+              "reset": {
+                  "type": "string",
+                  "description": "Name of primary reset. Additional clocks must be added manually. If interface has no reset use 'dummy' and remove associated code from interface"
+              },
+              "reset_assertion_level": {
+                "description": "Assertion level for this protocol. If True the protocol will use an active high reset",
+                "oneOf": [
+                  { "type": "boolean", "default": "True" },
+                  { "type": "string", "default": "True" }
+                ]
+              },
+              "vip_lib_env_variable": {
+                "type": "string",
+                "description": "Name of environment variable that will point to the location of the source for this environment package"
+              },
+              "veloce_ready": {
+                "description": "Defaults to True. When True, generated code is a Veloce ready/friendly interface",
+                "oneOf": [
+                  { "type": "boolean", "default": "True" },
+                  { "type": "string", "default": "True" }
+                ]
+              },
+              "infact_ready": {
+                "description": "Defaults to False. When True, generated code is a Infact ready/friendly interface",
+                "oneOf": [
+                  { "type": "boolean", "default": "False" },
+                  { "type": "string", "default": "False" }
+                ]
+              },
+              "mtlb_ready": {
+                "type": "boolean",
+                "default": "False",
+                "description": "Defaults to False. The generated interface will generate files allowing it to work with Matlab"
+              },
+              "parameters": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                      "name": { "type": "string" },
+                      "type": { "type": "string" },
+                      "value": { "type": "string" }
+                  }, "required": ["name", "type"]
+                }
+              },
+              "hdl_typedefs": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" }
+                  }
+                }, "required": ["name", "type"]
+              },
+              "hvl_typedefs": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" }
+                  }
+                }, "required": ["name", "type"]
+              },
+              "ports": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "dir": {
+                      "type": "string",
+                      "enum": ["input", "output", "inout"]
+                    },
+                    "reset_value": {
+                      "type": "string",
+                      "optional": "True"
+                    },
+                    "width": {
+                      "type": "string",
+                      "oneOf": [
+                        { "type": "string" },
+                        {"type": "array", "items": { "type": "string" }}
+                      ]
+                    }
+                  }
+                }
+              },
+              "transaction_vars": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "comment": {"type": "string"},
+                    "iscompare": {
+                      "oneOf": [
+                        { "type": "boolean", "default": "True" },
+                        { "type": "string", "default": "True" }
+                      ]
+                    },
+                    "isrand": {
+                      "oneOf": [
+                        { "type": "boolean", "default": "True" },
+                        { "type": "string", "default": "True" }
+                      ]
+                    },
+                    "unpacked_dimension": {"type": "string"}
+                  }, "required": ["name", "type"]
+                }
+              },
+              "config_vars": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "isrand": {
+                      "oneOf": [
+                        { "type": "boolean", "default": "False" },
+                        { "type": "string", "default": "False" }
+                      ]
+                    },
+                    "value": { "type": "string" },
+                    "comment": { "type": "string" }
+                  }, "required": ["name", "type"]
+                }
+              },
+              "config_constraints": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": { "type": "string" },
+                    "comment": { "type": "string" }
+                  }, "required": ["value"]
+                }
+              },
+              "transaction_constraints": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": { "type": "string" },
+                    "comment": { "type": "string" }
+                  }, "required": ["value"]
+                }
+              },
+              "dpi_define": {
+                "description": "",
+                "type": "object",
+                "properties": {
+                  "comp_args": { "type": "string" },
+                  "exports": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": { "type": "string" },
+                        "c_args": { "type": "string" },
+                        "return_type": { "type": "string" },
+                        "sv_args": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": "string" },
+                              "type": { "type": "string" },
+                              "dir": {
+                                "type": "string",
+                                "enum": ["input", "output", "inout"]
+                              },
+                              "unpacked_dimension": { "type": "string" }
+                            }, "required": ["name", "type", "dir"]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "imports": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": { "type": "string" },
+                        "c_args": { "type": "string" },
+                        "return_type": { "type": "string" },
+                        "sv_args": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": { "type": "string" },
+                              "type": { "type": "string" },
+                              "dir": {
+                                "type": "string",
+                                "enum": ["input", "output", "inout"]
+                              },
+                              "unpacked_dimension": { "type": "string" }
+                            },
+                            "required": ["name", "type", "dir"]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "link_args": { "type": "string" },
+                  "name": { "type": "string" }
+                }
+              }
+            }, "required": ["clock", "reset"]
+          }
+        },
+
+        "util_components": {
+          "description": "util_components: Utility components are items within a UVMF environment that do not fall into the category of a sub-environment or interface.  Valid types are predictor, coverage and scoreboard.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["predictor", "coverage", "scoreboard"]
+              },
+              "analysis_exports": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "analysis_ports": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "qvip_analysis_exports": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "parameters": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "value": { "type": "string" }
+                  },
+                  "required": ["name", "type"]
+                }
+              }
+            },
+            "required": ["type"]
+          }
+        },
+
+        "environments": {
+          "description": "Informs the generator that this environment has already been generated. This YAML is for reference only and will not generate new code unless the 'overwrite' switch is used.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "existing_library_component": {
+                "description": "",
+                "type": "string",
+                "optional": "True"
+              },
+              "agents": {
+                "description": "Ordered list of underlying UVMF agents (interfaces) to instantiate within this environment. The YAML definition for agents must be provided as part of the script run. It is important to note that the built-in analysis_ port on a UVMF agent is named monitored_ap.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "parameters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "value": { "type": "string" }
+                        },
+                        "required": ["name", "value"]
+                      }
+                    }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "non_uvmf_components": {
+                "description": "Ordered list of components not defined using the generator script.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "parameters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "value": { "type": "string" }
+                        },
+                        "required": ["name", "value"]
+                      }
+                    }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "qvip_memory_agents": {
+                "description": "Ordered list of agents associated with QVIP DDR memory models.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "qvip_environment": { "type": "string" },
+                    "parameters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "value": { "type": "string" }
+                        },
+                        "required": ["name", "value"]
+                      }
+                    }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "parameters": {
+                "description": "List of parameter definitions for creating type parameters for classes.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "value": { "type": "string" }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "hvl_pkg_parameters": {
+                "description": "List of parameter definitions to be included in the interfaces_ pkg package declaration",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "value": { "type": "string" }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "imports": {
+                "description": "Specify packages to import for this environment's package definition",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "analysis_components": {
+                "description": "Ordered list of underlying analysis components (i.e. predictors or coverage components) to instantiate within this environment. The YAML definition for each component must be provided as part of the run.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "parameters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "value": { "type": "string" }
+                        },
+                        "required": ["name", "value"]
+                      }
+                    }
+                  },
+                  "required": ["name", "type"]
+                },
+                "scoreboards": {
+                  "description": "List of built-in UVMF scoreboard components to instantiate within this environment. It is important to note that the builtin analysis_exports on a UVMF scoreboard are named expected_analysis_export and actual_analysis_export.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "sb_type": { "type": "string" },
+                      "trans_type": { "type": "string" },
+                      "parameters": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": { "type": "string" },
+                            "value": { "type": "string" }
+                          },
+                          "required": ["name", "value"]
+                        }
+                      }
+                    },
+                    "required": ["name", "sb_type", "trans_type"]
+                  }
+                },
+                "subenvs": {
+                  "description": "List of sub-environments to instantiate within this environment. YAML definitions for each sub-environment must be provided as part of the run.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "type": { "type": "string" },
+                      "reg_block_instance_name": { "type": "string" },
+                      "parameters": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": { "type": "string" },
+                            "value": { "type": "string" }
+                          },
+                          "required": ["name", "value"]
+                        }
+                      }
+                    },
+                    "required": ["name", "type"]
+                  }
+                },
+                "qvip_subenvs": {
+                  "description": "List of QVIP Configuratorgenerated sub-environments to instantiate within this environment. YAML definitions for these environments must be provided.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "type": { "type": "string" }
+                    },
+                    "required": ["name", "type"]
+                  }
+                },
+                "analysis_ports": {
+                  "description": "List of UVM analysis port components and their connection information to be used in this environment.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "trans_type": { "type": "string" },
+                      "connected_to": { "type": "string" }
+                    },
+                    "required": ["name", "trans_type", "connected_to"]
+                  }
+                },
+                "analysis_exports": {
+                  "description": "List of UVM analysis export components and their connection information to be used in this environment.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "trans_type": { "type": "string" },
+                      "connected_to": { "type": "string" }
+                    },
+                    "required": ["name", "trans_type", "connected_to"]
+                  }
+                },
+                "tlm_connections": {
+                  "description": "Defines a TLM connection within the environment. The 'driver' field should be a reference to a port emitting items and the 'reciever' should be a reference to an export/imp consuming items. The validate field is optional. It checks the provided driver and receiver against available valid drivers and receivers.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "driver": { "type": "string" },
+                      "receiver": { "type": "string" },
+                      "validate": { "type": "boolean" }
+                    },
+                    "required": ["driver", "receiver"]
+                  }
+                },
+                "qvip_connections": {
+                  "description": "Specify how the QVIP components within this environment should be connected.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "driver": { "type": "string" },
+                      "ap_key": { "type": "string" },
+                      "receiver": { "type": "string" },
+                      "validate": { "type": "boolean" }
+                    },
+                    "required": ["driver", "ap_key", "receiver"]
+                  }
+                },
+                "config_vars": {
+                  "description": "Defines a configuration variable to use in the given environment. All arguments are required unless denoted with square brackets. Default for 'isrand' is 'False'. If 'isrand' is 'True' the given configuration variable will be marked with the SystemVerilog 'rand' keyword, allowing it to be modified when the object's 'randomize()' function is called. If 'value' is specified, the configuration variable will be provided an initial value when declared. The 'comment' field is optional and if specified, will be placed on the line above the variable declaration.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "type": { "type": "string" },
+                      "isrand": { "type": "boolean" },
+                      "value": { "type": "string" },
+                      "comment": { "type": "string" }
+                    },
+                    "required": ["name", "type"]
+                  }
+                },
+                "config_variable_values": {
+                  "description": "Defines a configuration variable to use in the given environment. All arguments are required unless denoted with square brackets. Default for 'isrand' is 'False'. If 'isrand' is 'True' the given configuration variable will be marked with the SystemVerilog 'rand' keyword, allowing it to be modified when the object's 'randomize()' function is called. If 'value' is specified, the configuration variable will be provided an initial value when declared. The 'comment' field is optional and if specified, will be placed on the line above the variable declaration.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "value": { "type": "string" }
+                    },
+                    "required": ["name", "value"]
+                  }
+                },
+                "config_constraints": {
+                  "description": "Defines a constraint to be applied to the configuration variables for the given environment. The 'name' and 'value' arguments are required. The 'comment' field is optional and if specified, will be placed on the line above the constraint declaration.",
+                  "type": "array",
+                  "items": {
+                    "name": { "type": "string" },
+                    "value": { "type": "string" },
+                    "comment": { "type": "string" }
+                  },
+                  "required": ["name", "value"]
+                },
+                "imp_decls": {
+                  "description": "Specify that an imp_decl macro be defined for this environment package",
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "name": { "type": "string" }
+                    },
+                    "required": ["name"]
+                    }
+                },
+                "register_model": {
+                  "description": "Specify how a given UVM register model should be instantiated and connected in the environment. The 'use_adapter' and 'use_explicit_prediction' entries default to 'True'. Note: At this time only one map entry is supported. More beyond the first will be ignored. The optional reg_model_package can be used to specify the name of the package containing the register model. The optional reg_block_class can be used to specify the name of the top level register block. The optional reg_adapter_type can be used to specify the reg adapter class type. When the interface used in the maps is a uvmf agent then the reg adapter type is automatically determined by the interface. When the interface used in maps is either qvip or other then this field can be used to specify the reg adapter type. The interface_tpe field overrides the qvip_agent field and allows for custom interfaces and their register adapters to be used with the register model. When using a QVIP agent for the interface, set qvip_agent to 'True' and set the interface value to include the QVIP subenvironment name and agent name. For example: interface: 'qvip_env.axi4_master_1'. When using a QVIP agent for the regmodel map entry, the correct regmodel adapter must be used from the QVIP installation. The UVM reg predictor must also be updated to reflect the QVIP sequence item used by the QVIP reg adapter. Look for UVMF_CHANGE_ME in the generated environment class for areas that need customization. If omitted, qvip_agent defaults to 'False'. The optional interface_type field provides the ability to specify a custom interface for use with the register model. If present,the optional interface_type value overrides the qvip_agent value. If the values are contradictory, the generator will provide a message about the contradiction and use the interface_type value. If other is used for interface_type then reg_adapter_class must be used to specify the register adapter class and any parameter overrides for the register adapter.",
+                  "type": "object",
+                  "properties": {
+                    "use_adapter": {
+                      "description": "",
+                      "type": "boolean",
+                      "default": "True"
+                    },
+                    "use_explicit_prediction": {
+                      "description": "",
+                      "type": "boolean",
+                      "default": "True"
+                    },
+                    "reg_model_package": {
+                      "description": "",
+                      "type": "string",
+                      "optional": "True"
+                    },
+                    "reg_block_class": {
+                      "description": "",
+                      "type": "string",
+                      "optional": "True"
+                    },
+                    "reg_adapter_class": {
+                      "description": "",
+                      "type": "string",
+                      "optional": "True"
+                    },
+                    "maps": {
+                      "description": "",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "interface": { "type": "string" },
+                          "interface_type": {
+                            "type": "string",
+                            "enum": ["uvmf", "qvip", "other"]
+                          },
+                          "qvip_agent": {
+                            "type": "boolean",
+                            "default": "False"
+                          }
+                        },
+                        "required": ["name", "interface", "qvip_agent"]
+                      }
+                    }
+                  },
+                  "required": ["maps"]
+                },
+                "dpi_define": {
+                  "description": "Specifies that a set of DPI-C source should be created and compiled to be associated with this interface. User is expected to provide a shared object name, a list of desired C source files to be produced and a list of DPI import and export definitions. NOTE: DPI exports are currently unsupported.",
+                  "type": "object",
+                  "properties": {
+                    "comp_args": { "type": "string" },
+                    "exports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "c_args": { "type": "string" },
+                          "return_type": { "type": "string" },
+                          "sv_args": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "type": { "type": "string" },
+                                "dir": {
+                                  "type": "string",
+                                  "enum": ["input", "output", "inout"]
+                                },
+                                "unpacked_dimension": { "type": "string" }
+                              }, "required": ["name", "type", "dir"]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "imports": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "c_args": { "type": "string" },
+                          "return_type": { "type": "string" },
+                          "sv_args": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "type": { "type": "string" },
+                                "dir": {
+                                  "type": "string",
+                                  "enum": ["input", "output", "inout"]
+                                },
+                                "unpacked_dimension": { "type": "string" }
+                              }, "required": ["name", "type", "dir"]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "link_args": { "type": "string" },
+                    "name": { "type": "string" }
+                  }
+                },
+                "typedefs": {
+                  "description": "Defines a typedef. All arguments are required",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "type": { "type": "string" }
+                    }
+                  }, "required": ["name", "type"]
+                },
+                "mtlb_ready": {
+                  "description": "Defaults to False. The generated interface will generate files allowing it to work with Matlab",
+                  "type": "boolean",
+                  "default": "False"
+                }
+              }
+            }
+          }
+        },
+
+
+        "benches": {
+          "description": "The test bench YAML data structure contains information about a bench's name, top-level environment and a host of optional data regarding how to drive clocks and resets as well as active vs. passive mode settings for underlying BFMs. This information is used to create the following content:\n • Classes: Top level test, top level virtual sequence.\n • Package: Top level test package, top level sequence package, top level parameters package.\n • Modules: hdl_top, hvl_top\n • Compilation flow: File list and Makefile",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "existing_library_component": {
+                "description": "Informs the generator that this bench has already been generated. This YAML is for reference only and will not generate new code unless the 'overwrite' switch is used.",
+                "type": "string",
+                "optional": "True"
+              },
+              "top_env": {
+                "description": "",
+                "type": "string"
+              },
+              "top_env_params": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "value": { "type": "string" }
+                  }
+                }, "required": ["name", "value"]
+              },
+              "parameteres": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "type": { "type": "string" },
+                    "value": { "type": "string" }
+                  }, "required": ["name", "type", "value"]
+                }
+              },
+              "veloce_ready": {
+                "description": "",
+                "type": "boolean",
+                "default": "True"
+              },
+              "use_coemu_clk_rst_gen": {
+                "description": "",
+                "type": "boolean",
+                "default": "False"
+              },
+              "clock_half_period": {
+                "description": "",
+                "type": "string",
+                "optional": "True"
+              },
+              "clock_phase_offset": {
+                "description": "",
+                "type": "string",
+                "optional": "True"
+              },
+              "reset_assertion_level": {
+                "description": "",
+                "oneOf": [
+                  { "type": "boolean", "default": "True" },
+                  { "type": "string", "default": "True" }
+                ],
+                "optional": "True"
+              },
+              "reset_duration": {
+                "description": "",
+                "type": "string",
+                "optional": "True"
+              },
+              "active_passive_default": {
+                "description": "",
+                "type": "string",
+                "enum": ["ACTIVE", "PASSIVE"],
+                "default": "ACTIVE"
+              },
+              "active_passive": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "bfm_name": { "type": "string" },
+                    "value": {
+                      "type": "string",
+                      "enum": ["ACTIVE", "PASSIVE"]
+                    }
+                  }, "required": ["bfm_name", "value"]
+                }
+              },
+              "interface_params": {
+                "description": "Structure describing how any underlying BFMs should be parameterized.\nSpecifies how a given BFM should be parameterized when instantiated within the bench. Note: These entries are unnecessary if the global variable elaborate_bfm_parameters is set to True, at which point the script will attempt to automatically determine BFM parameterization.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "bfm_name": { "type": "string" },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "value": { "type": "string" }
+                        }, "required": ["name", "value"]
+                      }
+                    }
+                  }, "required": ["bfm_name"]
+                }
+              },
+              "imports": {
+                "description": "Defines a single package import",
+                "type": "array",
+                "items": {
+                  "properties": {
+                    "name": { "type": "string" }
+                  }
+                }
+              },
+              "additional_tops": {
+                "description": "List of string List extra top-level modules to be instantiated within the test bench",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "mtlb_ready": {
+                "description": "Defaults to False. The generated bench will generate files allowing it to work with Matlab",
+                "type": "boolean",
+                "default": "False"
+              },
+              "use_bcr": {
+                "description": "Defaults to False. If true, calls to make vrun will use BCR underneath other than the default make flow",
+                "oneOf": [
+                  { "type": "boolean", "default": "False" },
+                  { "type": "string", "default": "False" }
+                ]
+              },
+              "bench_plusargs": {
+                "description": "",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "plusarg_type": {
+                      "type": "string",
+                      "enum": ["%s", "%d", "%b", "%h"]
+                    },
+                    "var_type": { "type": "string" },
+                    "default_value": { "type": "string" },
+                    "env_config": { "type": "string" }
+                  }, "required": ["name"]
+                }
+              }
+            }, "required": ["top_env"]
+          }
+        }
+      }
+    }
+  }, "required": ["uvmf"]
+}

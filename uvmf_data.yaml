@@ -1,0 +1,184 @@
+# yaml-language-server: $schema=/proj/mmip_sde_er_users07/akhailta/Work/Python/uvmf_gui/uvmf_schema-2023.1.json
+
+uvmf:
+
+  global:
+    header: |
+      // Header that will be used across all files
+      // (c) My Company
+    flat_output: 'False'
+    # vip_location: /path_to/.../vip_location
+    vip_location: verification_ip
+    # interface_location: /path_to/.../interface_location
+    interface_location: interface_packages
+    # environment_location: /path_to/.../environment_location
+    environment_location: environment_packages
+    # bench_location: /path_to/.../bench_location
+    bench_location: project_benches
+    elaborate_bfm_parameters: 'True'
+
+  interfaces:
+    abcd:
+      existing_library_component: ""
+      clock: paClk
+      reset: paRst
+      reset_assertion_level: "False"
+      vip_lib_env_variable: ""
+      veloce_ready: 'True'
+      infact_ready: 'False'
+      mtlb_ready: 'False'
+      imports:
+        - name: "A"
+        - name: "B"
+      config_vars:
+        - isrand: 'False'
+          name: abcd_cfgVar1
+          type: bit
+        - isrand: 'True'
+          name: abcd_cfgVar2
+          type: colors_t
+        - isrand: 'False'
+          name: abcd_cfgVar3
+          type: bit [3:0]
+      config_constraints:                    # Eacn entry will define a separate constraint block in the
+        - name: "valid_dst_c"                #   configuration
+          value: "{ src_address inside {[63:16], 1025}; }"
+        - name: "valid_dst_c"                #   configuration
+          value: "{ src_address inside {[63:16], 1025}; }"
+      parameters:
+        - name: NUM_FILTERS
+          type: int
+          value: '20'
+        - name: NUM_TAPS
+          type: int
+          value: '12'
+      hdl_typedefs:
+        - name: my_byte_t
+          type: byte
+        - name: my_word_t
+          type: 'bit [15:0] '
+        - name: colors_t
+          type: enum { red, green, blue, yellow, white, black }
+      hvl_typedefs:
+        - name: my_object_t
+          type: uvm_object
+        - name: my_object_t1
+          type: uvm_object
+      ports:
+        - dir: input
+          name: abcd_wdata
+          width: '8'
+        - dir: input
+          name: abcd_addr
+          width: '16'
+        - dir: output
+          name: abcd_rdata
+          width: '8'
+      transaction_vars:
+        - iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar1
+          type: my_byte_t
+        - iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar2
+          type: int
+        - iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar3
+          type: bit [15:0]
+        - iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar4
+          type: colors_t
+        - iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar5
+          type: byte
+        - iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar6
+          type: bit [31:0]
+        - iscompare: 'True'
+          isrand: 'True'
+          name: abcd_trnVar7
+          type: integer
+      transaction_constraints:               # Each entry will define a separate constraint block in the
+        - name: "valid_dst_c"                #   sequence item class
+          value: "{ dst_address inside {1,2,4,8,16,32,64,128,256,512,1024,2048}; }"
+        - name: "valid_dst_c"                #   sequence item class
+          value: "{ dst_address inside {1,2,4,8,16,32,64,128,256,512,1024,2048}; }"
+      dpi_define:                            # Define all desired DPI functions in this structure
+        name: "pktPkgCFunctions"             #   Specify the name of the shared object for the DPI routines
+        files:                               #   Specify the names of C files to produce. Only the first
+          - "myFirstIfFile.c"                #    file will have code, the rest will be empty
+          - "mySecondIfFile.c"
+        comp_args: "-c -DPRINT32 -O2"        #   Specify any compile arguments to use
+        link_args: "-shared"                 #   Specify any link arguments to use
+        imports:                                                         # Info for each DPI import. Includes a name, return types for both SV and C,
+          - name: "hello_world_from_interface"                           #   argument list for C as well as a more detailed argument list for SV.
+            c_return_type: "void"                                        #   The generated content will be a mostly empty C function that does nothing
+            sv_return_type: "void"                                       #   but print something when called.
+            c_args: "(unsigned int variable1, unsigned int variable2)"
+            sv_args:
+              - name: "variable1"
+                type: "int unsigned"
+                dir: "input"
+              - name: "variable2"
+                type: "int unsigned"
+                dir: "input"
+          - name: "good_bye_world_from_interface"
+            c_return_type: "void"
+            sv_return_type: "void"
+            c_args: "(unsigned int variable3, unsigned int variable4)"
+            sv_args:
+              - name: "variable3"
+                type: "int unsigned"
+                dir: "input"
+              - name: "variable4"
+                type: "int unsigned"
+                dir: input
+
+  util_components:
+    "block_a_predictor" :
+      type: "predictor"
+      analysis_exports :
+        - name: "control_plane_in_ae"
+          type: "mem_transaction"
+        - name: "secure_data_plane_in_ae"
+          type: "pkt_transaction"
+      analysis_ports :
+        - name: "control_plane_sb_ap"
+          type: "mem_transaction"
+        - name: "secure_data_plane_sb_ap"
+          type: "pkt_transaction"
+    "control_plane_predictor" :
+      type: "predictor"
+      parameters:
+        - name: "ae_mem_transaction_t"
+          type: "type"
+        - name: "ap_mem_transaction_t"
+          type: "type"
+      analysis_exports :
+        - name: "control_plane_in_ae"
+          type: "ae_mem_transaction_t"
+      analysis_ports :
+        - name: "control_plane_sb_ap"
+          type: "ap_mem_transaction_t"
+    "unsecure_data_plane_predictor" :
+      type: "predictor"
+      parameters:
+        - name: "control_plane_in_ae_t"
+          type: "type"
+
+  benches:
+    "block_c":
+      top_env: "block_c"
+      #use_bcr: "True"
+      clock_half_period: "6ns"
+      clock_phase_offset: "21ns"
+      reset_assertion_level: "True"
+      reset_duration: "250ns"
+      imports:
+        - name: "mgc_apb3_v1_0_pkg"
+        - name: "mgc_axi4_v1_0_pkg"
